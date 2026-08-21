@@ -143,18 +143,30 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .transport span { color: #777870; font: 500 9px/1 var(--mono); text-align: right; }
 
 .settings { padding: 18px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; border-bottom: 1px solid var(--workspace-line); }
-.settings label, .export-row > label { color: #777870; font: 500 8px/1 var(--mono); letter-spacing: .1em; }
-.settings input, .settings select, .export-row input { width: 100%; height: 38px; margin-top: 7px; padding: 0 10px; border: 1px solid #43443e; border-radius: 0; background: #111210; color: var(--paper); font-size: 11px; }
+.settings label, .export-name-row label { color: #777870; font: 500 8px/1 var(--mono); letter-spacing: .1em; }
+.settings input, .settings select, .export-name-row input { width: 100%; height: 38px; margin-top: 7px; padding: 0 10px; border: 1px solid #43443e; border-radius: 0; background: #111210; color: var(--paper); font-size: 11px; }
 .settings input[type="range"] { padding: 0; accent-color: var(--accent); }
-.export-row { min-height: 118px; padding: 18px; display: grid; grid-template-columns: 1fr 170px; gap: 20px; align-items: end; }
-.filename-field { margin-top: 7px; display: grid; grid-template-columns: minmax(140px, .5fr) minmax(200px, 1fr); gap: 0; }
-.filename-field input { margin: 0; }
-.filename-field span { min-width: 0; height: 38px; padding: 0 10px; display: flex; align-items: center; overflow: hidden; border: 1px solid #343530; border-left: 0; color: #898a83; font: 500 9px/1 var(--mono); white-space: nowrap; text-overflow: ellipsis; }
+.export-name-row { padding: 18px; border-bottom: 1px solid var(--workspace-line); }
+.export-name-row label { display: block; max-width: 430px; }
+.export-options { display: grid; }
+.output-card { min-height: 110px; padding: 16px 18px; display: grid; grid-template-columns: minmax(0, 1fr) 170px; align-items: center; gap: 18px; border-bottom: 1px solid var(--workspace-line); }
+.output-card--discord { grid-template-columns: 76px minmax(0, 1fr) 170px; }
+.output-card-copy { min-width: 0; }
+.output-card-copy > span { color: #797a73; font: 500 8px/1 var(--mono); letter-spacing: .12em; }
+.output-card-copy h3 { margin: 7px 0 5px; color: var(--paper); font-size: 17px; font-weight: 520; }
+.output-card-copy p { margin: 0; overflow: hidden; color: #85867f; font: 500 9px/1.5 var(--mono); white-space: nowrap; text-overflow: ellipsis; }
+.output-card-copy small { display: block; margin-top: 3px; color: #74756e; font-size: 8px; }
+.output-card-copy .size-ok { color: #8ead99; }
+.output-card-copy .size-over { color: #d98677; }
+.discord-output-preview { width: 76px; height: 76px; display: grid; place-items: center; overflow: hidden; border: 1px solid #4b4c46; }
+.discord-output-preview img { width: 100%; height: 100%; object-fit: contain; }
+.discord-output-preview > span { color: #6d6e68; font: 600 10px/1 var(--mono); }
 .export-button { min-height: 50px; padding: 0 18px; border: 1px solid var(--paper); background: var(--paper); color: #111210; cursor: pointer; font: 600 11px/1 var(--mono); }
 .export-button:hover:not(:disabled) { background: white; }
 .export-button:disabled { opacity: .32; cursor: not-allowed; }
 .status-message.is-editor { margin: 0; padding: 0 18px 18px; text-align: left; }
-.clear-button { grid-column: 1 / -1; justify-self: end; margin-top: 4px; padding: 8px 0; border: 0; background: none; color: #a77369; cursor: pointer; font-size: 11px; }
+.frames-footer { min-height: 58px; padding: 0 14px; display: flex; align-items: center; justify-content: flex-end; }
+.clear-button { padding: 8px 0; border: 0; background: none; color: #a77369; cursor: pointer; font-size: 11px; }
 
 .instructions { padding: 100px 32px 110px; display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--line); }
 .instructions article { min-height: 270px; padding: 30px 32px 20px 0; border-top: 1px solid var(--line); border-right: 1px solid var(--line); }
@@ -204,9 +216,11 @@ footer a { text-decoration: none; }
   .transport { grid-template-columns: 65px 1fr; padding: 0 10px; gap: 9px; }
   .transport span { display: none; }
   .settings { padding: 13px; grid-template-columns: 1fr 1fr; }
-  .export-row { padding: 15px; grid-template-columns: 1fr; }
-  .filename-field { grid-template-columns: 1fr; }
-  .filename-field span { border-left: 1px solid #343530; border-top: 0; }
+  .export-name-row { padding: 15px; }
+  .output-card { padding: 15px; grid-template-columns: 1fr; }
+  .output-card--discord { grid-template-columns: 64px minmax(0, 1fr); }
+  .output-card--discord .export-button { grid-column: 1 / -1; }
+  .discord-output-preview { width: 64px; height: 64px; }
   .export-button { width: 100%; }
   .frame-row { grid-template-columns: 17px 64px minmax(0, 1fr) 32px; gap: 8px; }
   .frame-thumb { width: 64px; height: 64px; }

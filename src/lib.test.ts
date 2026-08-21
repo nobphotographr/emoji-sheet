@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getCellSize, getGridSize, makeFileName, nextPreviewIndex, sanitizeBaseName } from "./lib";
+import { getCellSize, getGridSize, makeDiscordFileName, makeFileName, nextPreviewIndex, sanitizeBaseName } from "./lib";
 
 describe("sprite sheet helpers", () => {
   it("selects the official grid tier", () => {
@@ -15,6 +15,7 @@ describe("sprite sheet helpers", () => {
   it("builds a safe VRChat-readable filename", () => {
     expect(sanitizeBaseName("  my emoji.png ")).toBe("my-emoji");
     expect(makeFileName("My Emoji", 12, 10)).toBe("My-Emoji_12frames_10fps.png");
+    expect(makeDiscordFileName("My Emoji")).toBe("My-Emoji-discord.gif");
   });
 
   it("loops and ping-pongs preview indexes", () => {

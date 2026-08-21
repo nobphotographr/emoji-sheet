@@ -30,6 +30,10 @@ export function makeFileName(baseName: string, frameCount: number, fps: number) 
   return `${sanitizeBaseName(baseName)}_${frameCount}frames_${fps}fps.png`;
 }
 
+export function makeDiscordFileName(baseName: string) {
+  return `${sanitizeBaseName(baseName)}-discord.gif`;
+}
+
 export function nextPreviewIndex(
   currentIndex: number,
   direction: 1 | -1,

@@ -4,11 +4,13 @@ import {
   SHEET_SIZE,
   getCellSize,
   getGridSize,
+  makeDiscordFileName,
   makeFileName,
   nextPreviewIndex,
   type FitMode,
   type PlaybackMode,
 } from "./lib";
+import { DISCORD_LIMIT_BYTES, createDiscordGif, type DiscordGifResult } from "./discord";
 
 type Frame = {
   id: string;
@@ -124,6 +126,8 @@ export default function App() {
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [isExporting, setIsExporting] = useState(false);
+  const [isGifExporting, setIsGifExporting] = useState(false);
+  const [discordPreview, setDiscordPreview] = useState<{ result: DiscordGifResult; url: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const addInputRef = useRef<HTMLInputElement>(null);
   const directionRef = useRef<1 | -1>(1);
@@ -132,6 +136,7 @@ export default function App() {
   const gridSize = getGridSize(frames.length);
   const cellSize = getCellSize(frames.length);
   const outputName = makeFileName(baseName, frames.length || 1, fps);
+  const discordOutputName = makeDiscordFileName(baseName);
   const currentFrame = frames[Math.min(previewIndex, Math.max(0, frames.length - 1))];
 
   useEffect(() => {
@@ -141,6 +146,14 @@ export default function App() {
   useEffect(() => () => {
     framesRef.current.forEach((frame) => URL.revokeObjectURL(frame.url));
   }, []);
+
+  useEffect(() => () => {
+    if (discordPreview) URL.revokeObjectURL(discordPreview.url);
+  }, [discordPreview]);
+
+  useEffect(() => {
+    setDiscordPreview(null);
+  }, [frames, fit, padding, fps, playback]);
 
   useEffect(() => {
     directionRef.current = 1;
@@ -247,11 +260,11 @@ export default function App() {
     return canvasToBlob(canvas);
   }, [cellSize, fit, frames, gridSize, padding]);
 
-  const downloadBlob = (blob: Blob) => {
+  const downloadBlob = (blob: Blob, fileName: string) => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = outputName;
+    link.download = fileName;
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
@@ -276,13 +289,37 @@ export default function App() {
           if ((error as Error).name === "AbortError") return;
         }
       }
-      downloadBlob(blob);
+      downloadBlob(blob, outputName);
     } catch (error) {
       setMessage((error as Error).message);
     } finally {
       setIsExporting(false);
     }
   };
+
+  const generateDiscordGif = async () => {
+    setIsGifExporting(true);
+    setMessage("");
+    try {
+      const result = await createDiscordGif({
+        urls: frames.map((frame) => frame.url),
+        fps,
+        playback,
+        fit,
+        padding,
+      });
+      setDiscordPreview({ result, url: URL.createObjectURL(result.blob) });
+      if (!result.withinLimit) {
+        setMessage("256KB未満まで自動圧縮できませんでした。元画像やフレーム数を減らして再度お試しください。");
+      }
+    } catch (error) {
+      setMessage((error as Error).message);
+    } finally {
+      setIsGifExporting(false);
+    }
+  };
+
+  const formatBytes = (bytes: number) => `${(bytes / 1024).toFixed(bytes < 10240 ? 1 : 0)} KB`;
 
   const sheetCells = useMemo(
     () => Array.from({ length: gridSize * gridSize }, (_, index) => frames[index] ?? null),
@@ -303,7 +340,7 @@ export default function App() {
             <h1><span>Emoji</span><span>Sheet</span></h1>
           </div>
           <div className="hero-copy">
-            <p>表情やポーズの画像を順番に並べ、動きを確認して、VRChat対応の絵文字シートにまとめます。</p>
+            <p>表情やポーズの画像を順番に並べ、VRChat用の絵文字シートやDiscord用の動く絵文字にまとめます。</p>
             <p>画像はサーバーへ送信せず、ブラウザの中だけで処理します。</p>
           </div>
         </section>
@@ -313,7 +350,7 @@ export default function App() {
             <div><span>FRAMES</span><strong>{frames.length}</strong></div>
             <div><span>GRID</span><strong>{gridSize} × {gridSize}</strong></div>
             <div><span>CELL</span><strong>{cellSize}px</strong></div>
-            <div><span>OUTPUT</span><strong>1024px</strong></div>
+            <div><span>OUTPUT</span><strong>PNG / GIF</strong></div>
             <p>1枚は1×1、2–4枚は2×2、5–16枚は4×4、17–64枚は8×8へ自動で切り替わります。</p>
           </div>
 
@@ -386,6 +423,9 @@ export default function App() {
                     </article>
                   ))}
                 </div>
+                <div className="frames-footer">
+                  <button className="clear-button" type="button" onClick={clearFrames}>すべての画像を外す</button>
+                </div>
               </section>
 
               <section className="preview-panel">
@@ -441,20 +481,52 @@ export default function App() {
                   </label>
                 </div>
 
-                <div className="export-row">
+                <div className="export-name-row">
                   <label>ファイル名
-                    <div className="filename-field">
-                      <input value={baseName} maxLength={64} onChange={(event) => setBaseName(event.target.value)} aria-describedby="output-name" />
-                      <span id="output-name">{outputName}</span>
-                    </div>
+                    <input value={baseName} maxLength={64} onChange={(event) => setBaseName(event.target.value)} />
                   </label>
-                  <button className="export-button" type="button" onClick={exportSheet} disabled={isExporting}>
-                    {isExporting ? "GENERATING…" : "PNGを保存"}
-                  </button>
+                </div>
+                <div className="export-options">
+                  <article className="output-card">
+                    <div className="output-card-copy">
+                      <span>VRCHAT / SPRITE SHEET</span>
+                      <h3>1024px PNG</h3>
+                      <p>{outputName}</p>
+                    </div>
+                    <button className="export-button" type="button" onClick={exportSheet} disabled={isExporting}>
+                      {isExporting ? "GENERATING…" : "PNGを保存"}
+                    </button>
+                  </article>
+
+                  <article className="output-card output-card--discord">
+                    <div className="discord-output-preview checker">
+                      {discordPreview
+                        ? <img src={discordPreview.url} alt="Discordアニメーション絵文字のプレビュー" />
+                        : <span>GIF</span>}
+                    </div>
+                    <div className="output-card-copy">
+                      <span>DISCORD / ANIMATED EMOJI</span>
+                      <h3>128px GIF</h3>
+                      {discordPreview ? (
+                        <p className={discordPreview.result.withinLimit ? "size-ok" : "size-over"}>
+                          {formatBytes(discordPreview.result.byteSize)} / 256 KB
+                          <small>{discordPreview.result.frameCount} frames・約{discordPreview.result.effectiveFps.toFixed(1)} FPS・{discordPreview.result.colors} colors</small>
+                        </p>
+                      ) : (
+                        <p>{discordOutputName}<small>256KB未満になるよう自動調整します。</small></p>
+                      )}
+                    </div>
+                    {discordPreview?.result.withinLimit ? (
+                      <button className="export-button" type="button" onClick={() => downloadBlob(discordPreview.result.blob, discordOutputName)}>GIFを保存</button>
+                    ) : (
+                      <button className="export-button" type="button" onClick={generateDiscordGif} disabled={isGifExporting}>
+                        {isGifExporting ? "COMPRESSING…" : discordPreview ? "再生成" : "GIFを作る"}
+                      </button>
+                    )}
+                  </article>
                 </div>
                 {message && <p className="status-message is-editor" role="status">{message}</p>}
               </section>
-              <button className="clear-button" type="button" onClick={clearFrames}>すべての画像を外す</button>
             </div>
           )}
         </section>
@@ -462,14 +534,15 @@ export default function App() {
         <section className="instructions">
           <article><span>01 / ADD</span><h2>画像を入れる</h2><p>表情やポーズの画像を1〜64枚選びます。透過PNGもそのまま扱えます。</p></article>
           <article><span>02 / ORDER</span><h2>順番を整える</h2><p>ドラッグまたは矢印で並べ替え、FPSと再生方法を選んで動きを確認します。</p></article>
-          <article><span>03 / EXPORT</span><h2>シートにする</h2><p>フレーム数に合うグリッドへ自動配置し、1024×1024pxの透過PNGとして保存します。</p></article>
+          <article><span>03 / EXPORT</span><h2>書き出す</h2><p>VRChat向けの1024px透過PNG、またはDiscord向けの128pxアニメーションGIFとして保存します。</p></article>
         </section>
 
         <section className="about">
           <details>
             <summary>このツールと書き出し仕様について</summary>
             <p>VRChatのアニメーション絵文字向けスプライトシート仕様を参考にした非公式ツールです。2〜4フレームは2×2、5〜16フレームは4×4、17〜64フレームは8×8で配置します。ループ／往復は確認用で、実際の再生方法はVRChatへの登録時に設定してください。</p>
-            <p>読み込んだ画像と生成結果はサーバーへ送信しません。すべてお使いのブラウザ内で処理されます。</p>
+            <p>Discord用GIFは128×128px、256KB未満になるよう色数やフレーム数を自動調整します。読み込んだ画像と生成結果はサーバーへ送信しません。すべてお使いのブラウザ内で処理されます。</p>
+            <p>GIF生成にはMITライセンスの <a href="https://github.com/mattdesl/gifenc" target="_blank" rel="noreferrer">gifenc</a> を使用しています。<a href="./licenses/gifenc-MIT.txt">ライセンス表記</a></p>
           </details>
         </section>
       </main>
