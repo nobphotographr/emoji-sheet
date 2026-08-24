@@ -269,27 +269,31 @@ export default function App() {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
+  const saveBlob = async (blob: Blob, fileName: string) => {
+    const file = new File([blob], fileName, { type: blob.type });
+    const isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent)
+      || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const canShare = isAppleMobile
+      && typeof navigator.share === "function"
+      && (typeof navigator.canShare !== "function" || navigator.canShare({ files: [file] }));
+
+    if (canShare) {
+      try {
+        await navigator.share({ files: [file] });
+        return;
+      } catch (error) {
+        if ((error as Error).name === "AbortError") return;
+      }
+    }
+    downloadBlob(blob, fileName);
+  };
+
   const exportSheet = async () => {
     setIsExporting(true);
     setMessage("");
     try {
       const blob = await renderSheet();
-      const file = new File([blob], outputName, { type: "image/png" });
-      const isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent)
-        || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-      const canShare = isAppleMobile
-        && typeof navigator.share === "function"
-        && (typeof navigator.canShare !== "function" || navigator.canShare({ files: [file] }));
-
-      if (canShare) {
-        try {
-          await navigator.share({ files: [file] });
-          return;
-        } catch (error) {
-          if ((error as Error).name === "AbortError") return;
-        }
-      }
-      downloadBlob(blob, outputName);
+      await saveBlob(blob, outputName);
     } catch (error) {
       setMessage((error as Error).message);
     } finally {
@@ -517,7 +521,7 @@ export default function App() {
                       )}
                     </div>
                     {discordPreview?.result.withinLimit ? (
-                      <button className="export-button" type="button" onClick={() => downloadBlob(discordPreview.result.blob, discordOutputName)}>GIFを保存</button>
+                      <button className="export-button" type="button" onClick={() => void saveBlob(discordPreview.result.blob, discordOutputName)}>GIFを保存</button>
                     ) : (
                       <button className="export-button" type="button" onClick={generateDiscordGif} disabled={isGifExporting}>
                         {isGifExporting ? "COMPRESSING…" : discordPreview ? "再生成" : "GIFを作る"}
@@ -534,7 +538,7 @@ export default function App() {
         <section className="instructions">
           <article><span>01 / ADD</span><h2>画像を入れる</h2><p>表情やポーズの画像を1〜64枚選びます。透過PNGもそのまま扱えます。</p></article>
           <article><span>02 / ORDER</span><h2>順番を整える</h2><p>ドラッグまたは矢印で並べ替え、FPSと再生方法を選んで動きを確認します。</p></article>
-          <article><span>03 / EXPORT</span><h2>書き出す</h2><p>VRChat向けの1024px透過PNG、またはDiscord向けの128pxアニメーションGIFとして保存します。</p></article>
+          <article><span>03 / EXPORT</span><h2>書き出す</h2><p>1024px透過PNGまたは128px GIFへ。iPhone／iPadでは共有シートから保存できます。</p></article>
         </section>
 
         <section className="about">
